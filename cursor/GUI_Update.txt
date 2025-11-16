@@ -1,0 +1,396 @@
+Goal:
+Migrate the VoiceMix UI from DearPyGUI to Kivy and give it a late-1960s analog console (Abbey Road) look, while keeping all existing functionality and control-room behavior exactly the same.
+
+Important:
+- VoiceMix is strictly voice-operated. Most of the GUI is feedback/monitoring only.
+- Do NOT change existing audio engine, voice recognition, or LLM logic.
+- Preserve the behavior of the four “control room” boxes at the bottom:
+  - One shows user commands
+  - One shows processing/log/status
+  - One shows LLM responses
+  - One shows the LLM advisor panel
+- “Preserve” here means: they still exist as four panels in the bottom area, and they still receive and display the same information at the same points in the code. The visual implementation will change (DearPyGUI → Kivy), but the behavior must feel identical.
+
+Do NOT introduce extra abstraction layers like a ControlRoomState class unless they are absolutely necessary. A direct migration of the existing behavior into Kivy widgets is preferred for now.
+
+Please do the following:
+
+1. Project structure
+   - Identify the current DearPyGUI-based UI file(s) for VoiceMix.
+   - Create a new Kivy-based UI layer with:
+     - `ui/app.py` (Kivy App entry point)
+     - `ui/layout.kv` (kv language layout)
+     - `ui/widgets.py` if you need simple custom widgets (faders, VU meters, etc.).
+   - Wire the new Kivy UI into the existing engine and voice logic so that all callbacks and flows still work, replacing DearPyGUI calls with Kivy equivalents.
+
+2. Control room (bottom four panels) – behavior preserved
+   - Recreate the four bottom boxes in Kivy, keeping:
+     - The same left-to-right order.
+     - The same contents and update behavior.
+   - Wherever the current code writes into DearPyGUI widgets for:
+     - user commands
+     - processing/log/status
+     - LLM responses
+     - advisor text
+     replace those calls with Kivy widget updates (for example, updating `Label` or `TextInput` text).
+   - Do not change when or why these panels update; only change *how* they render.
+   - Maintain the same level of verbosity and information in each panel so the voice-only workflow still feels familiar.
+
+3. Main layout – console feel
+   - Arrange the Kivy UI in three vertical zones:
+     - Top: transport bar and timeline (Play / Pause / Stop, time display, progress bar, model/device selectors as needed).
+     - Middle: mixer area (channel strips + master).
+     - Bottom: the four control-room panels you recreated above.
+   - For the middle mixer area, create vertical “channel strips” for each track:
+     - Header with track number and short name.
+     - File name (truncated if necessary).
+     - FX indicator.
+     - VU meter.
+     - Pan control.
+     - Mute / Solo buttons.
+     - Volume fader at the bottom.
+   - Add a master strip at the right side with master level and output controls.
+
+4. Abbey Road Console Style Guide (REDD/TG Accurate)
+   Console visual reference: Console_Reference.png, use this image as the primary visual reference for proportions, fader style, knob style, and overall finish.
+   The goal is to evoke the look and ergonomics of Abbey Road Studios’ classic REDD.17, REDD.37, REDD.51, and TG12345 consoles — not necessarily photorealistic, but unmistakably in that lineage.
+   A. Overall Design Philosophy (Non-negotiable)
+
+The UI should feel like hardware, not software.
+
+Surfaces must resemble painted metal, not plastic or glass.
+
+All controls must have:
+
+Clear shadows
+
+Subtle beveling
+
+Slightly imperfect edges (not cartoon crisp)
+
+The visual goal is:
+“A 1960s EMI desk rendered in a clean modern Kivy aesthetic.”
+
+The layout must emphasize:
+
+Vertical channel strips
+
+Mechanical faders
+
+Knobs with pointer caps
+
+Stepped / detented controls where appropriate
+
+A mid-century British broadcast vibe
+
+B. Color Palette (Exact Values)
+
+Use these exact hex values unless explicitly overridden in .kv:
+
+Background Surfaces
+
+Primary console surface: #C7C3B4
+(REDD-era light olive-grey metal)
+
+Channel border lines: #7B786E
+(thin dividers between strips)
+
+Header Panels / Nameplates
+
+Track nameplate: #58544C
+
+Label text: #EAE7DF
+
+Buttons / Indicators
+
+Mute Active: #C75A4A (warm red)
+
+Solo Active: #E0C15A (mustard yellow)
+
+FX Active: #4AB0A8 (blue-green EMI lamps)
+
+Knobs
+
+Knob body: #3A362F
+
+Knob highlight: #4F4A42
+
+Pointer color: #EEE5D0
+
+Faders
+
+Fader slot: #242320
+
+Fader handle: #D8D4C8
+
+Fader handle shadow: #A6A298
+
+VU Meters
+
+VU housing: #2B2824
+
+VU glass: semi-transparent overlay
+
+VU needle color: #C7423A
+
+Scale markings: #F2EAD8
+
+Meter Zones
+
+Green: #73D57D
+
+Yellow: #E6C05C
+
+Red: #D86A6A
+
+These values echo Waves REDD/TG plugins, EMI documentation, and actual desk paint references.
+
+C. Proportions & Layout
+
+Cursor must maintain these proportions across all channel strips:
+
+Channel Strip Width
+
+Standard strip: 140–170 px
+
+Master strip: 180–220 px
+
+Fader Length
+
+Main fader throw: 260–320 px
+
+Unity gain (“0”) must be clearly marked at the top third of the travel, not centered.
+
+Control Order (Top → Bottom)
+
+All channel strips should follow this exact vertical order:
+
+Track header panel
+
+Channel number (e.g., “CH 1”)
+
+Short track name in uppercase
+
+Optional small line for truncated file name
+
+FX Indicator
+
+Label “FX” and small status lamp
+
+VU Meter
+
+Vertical orientation
+
+Markings for −20, −10, −5, 0, +3
+
+Pan Control
+
+Horizontal small slider
+
+Labels: “L”, “C”, “R”
+
+Mute / Solo
+
+Two large square mechanical-style buttons
+
+M = red, S = yellow
+
+Volume Fader
+
+Large vertical slider
+
+Marked: −∞, −20, −10, −5, 0, +6
+
+Footer spacing
+
+Small metal “mounting plate” look, optional
+
+D. Mechanical Styling Requirements
+Knobs
+
+Must appear circular with:
+
+A center highlight
+
+A pointer line
+
+A drop shadow
+
+Lower-resolution shading is acceptable; realism is not required but tactile feel is.
+
+Buttons
+
+Should resemble latching push-buttons:
+
+Slight shadow when “unpressed”
+
+Brighter interior when pressed
+
+Solid border (2 px) in darker shade
+
+Fader Handle
+
+Rectangular with rounded corners
+
+Slight emboss / bevel
+
+A visible “grab slot” or vertical groove (optional but encouraged)
+
+E. Texture & Finish
+
+The classic look relies on subtle surface effects:
+
+Add a faint vertical brushed-metal gradient to the console background.
+
+Channel strips may have:
+
+Very subtle wear
+
+Tiny darker edge shadows
+
+VU meter glass must include:
+
+A faint glare highlight
+
+Rounded corners
+
+Avoid modern gloss or neon effects.
+
+F. Typography
+
+Use a single monospaced or engineering-font style:
+
+Primary font:
+
+Consolas
+
+Fira Mono
+
+JetBrains Mono
+(Pick whichever is installed and supported by Kivy.)
+
+All text must be:
+
+Uppercase
+
+Warm off-white (#EAE7DF)
+
+Slightly bold or demi-bold
+
+Tracking increased by +1 to +2 px
+
+This reinforces the EMI broadcast equipment feel.
+
+G. Transport Bar Styling
+
+The transport row must follow a tape-machine aesthetic, not a DAW:
+
+Buttons should be large squares or rounded rectangles.
+
+Play = green lamp glow (#8BD57C)
+
+Stop = red lamp glow (#C75A4A)
+
+Pause = amber glow
+
+Time display uses monospaced font, minimal formatting.
+
+Progress bar should be thin, with metal housing.
+
+H. Master Strip Details
+
+The master strip should look visually distinct:
+
+Wider than normal strips
+
+A dual VU meter (L/R)
+
+Two faders (linked visually)
+
+Output gain label plate:
+“OUTPUT L” / “OUTPUT R”
+(uppercase, console font)
+
+This mirrors TG12345’s master section.
+
+I. Forbidden Modern Elements
+
+The following are explicitly prohibited:
+
+Neon colors
+
+Glass-like glossy gradients
+
+Drop shadows more than 4 px
+
+Perfectly smooth, vector-clean shapes
+
+Transparent or floating panels
+
+Overly saturated accent colors
+
+Modern toggle switches
+
+MacOS/Win10/Material Design look
+
+Round-corner “pillow” UI
+
+The UI must feel grounded in hardware that lived in Studio Two in 1965–1972.
+
+J. Interaction Behavior (Required)
+
+All control animations must be subtle and slow, not snappy.
+
+Meter ballistics should mimic hardware VU behavior:
+
+Attack: slowish
+
+Release: even slower
+
+Fader movement from voice commands should:
+
+Jump to new value
+
+Then ease-in by 50ms for realism
+
+Mute/Solo must have:
+
+A small “lamp fade” when toggling
+
+No sound effect or click
+
+K. Implementation Hints for Kivy
+
+Cursor must prefer:
+
+Canvas.before and Canvas.after for drawing backgrounds
+
+Color, Rectangle, RoundedRectangle for shapes
+
+Custom widgets for:
+
+VuMeter
+
+Knob
+
+ConsoleFader
+
+ConsoleButton
+
+All textures must remain subtle; use gradients instead of images if possible to keep it lightweight.
+
+5. Wiring and behavior
+   - Connect all Kivy widgets to the existing engine/voice logic so that:
+     - Track states (volume, pan, mute, solo, FX, filenames) are shown correctly and updated when commands change them.
+     - VU meters update based on whatever level information the engine exposes now.
+     - Transport controls still start/stop playback and update the timeline.
+     - The four control-room panels display exactly the same information they do in the current DearPyGUI version, just using Kivy widgets.
+
+6. Clean-up
+   - Once the Kivy UI is working, you may remove or disable the old DearPyGUI-specific UI code, but do not remove any engine or voice logic.
+   - Show me a summary of:
+     - Which files were created/modified.
+     - How the four control-room panels are now implemented in Kivy.
+     - Any places where you had to slightly adjust code to keep behavior identical.
+
+The key requirement: the app should *feel* the same in terms of behavior and bottom-panel information, but look like a 1960s analog console instead of a dark generic UI. Focus on Kivy migration + visual facelift without adding extra complexity or new abstractions.

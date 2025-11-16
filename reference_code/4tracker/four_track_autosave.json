@@ -1,0 +1,39 @@
+{
+  "global_volume": 0.8,
+  "loop_enabled": false,
+  "position": 0.0,
+  "tracks": [
+    {
+      "file_path": "G:/4tracker/resources/HC-Drums_168.wav",
+      "volume": 0.7,
+      "pan": 0.5,
+      "muted": false,
+      "soloed": false,
+      "rec_enable": false
+    },
+    {
+      "file_path": "G:/4tracker/resources/HC-Bass_A168.wav",
+      "volume": 0.7,
+      "pan": 0.5,
+      "muted": false,
+      "soloed": false,
+      "rec_enable": false
+    },
+    {
+      "file_path": "G:/4tracker/resources/HC-Instruments_A168.wav",
+      "volume": 0.7,
+      "pan": 0.5,
+      "muted": false,
+      "soloed": false,
+      "rec_enable": false
+    },
+    {
+      "file_path": "G:/4tracker/resources/HC-Vox_A168.wav",
+      "volume": 0.7,
+      "pan": 0.5,
+      "muted": false,
+      "soloed": false,
+      "rec_enable": false
+    }
+  ]
+}

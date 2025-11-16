@@ -1,0 +1,190 @@
+# 🎛️ VoiceMIX 66 Voice-Controlled Mixer (2025 Plan)
+
+## 1. 🔍 What This Project Is
+
+VoiceMIX 66 is a **voice-controlled audio mixing application** inspired by 1960s analog workflows. It is designed for musicians and creators who prefer tactile, intuitive workflows over complex modern DAWs.
+
+- The mixer is controlled **entirely by voice** (via natural language commands).
+- The GUI is used **only for visual feedback**, not for interaction.
+- Runs on Windows (with cross-platform support in mind). It should follow best programming practices such as virtual environment and heavy documentation for other developers.
+
+---
+
+## 2. 🛠️ How It Should Work
+
+The application is composed of four core modules:
+
+### 🎛️ A. Dear PyGUI GUI (`dpy_gui/`)
+
+- Built using **Dear PyGUI**.
+- Controls should reflect a visually appealing, **mid-1960s hardware-inspired design aesthetic**.
+- Displays:
+  - Volume/pan/mute/solo state per track
+  - Transport status (play/stop/scrub position)
+  - Recognized voice command history (raw user input)
+  - Parsed command/LLM response history (parsed intent/LLM output)
+- **No buttons or interactivity**—it’s a visual mirror of the audio state only.
+- **PTT (Push-To-Talk) voice input:**
+  - A "Hold to Speak" button (mouse/touch) and spacebar keyboard shortcut both trigger voice input.
+  - STT is active only while the button or spacebar is held.
+  - All recognized voice input is shown in the User Command field.
+  - The parsed command/LLM response is shown in a separate Response window.
+- **File upload for tracks:**
+  - Each track has a visually distinct area in the GUI, with a "Load" button for drag-and-drop or file navigation to upload audio (WAV/FLAC).
+  - The name of the currently loaded file is displayed for each track; if no file is loaded, a default message is shown.
+  - Drag-and-drop functionality for the "Load" button is recommended for user convenience.
+  - Uploaded files are loaded into the backend for playback and level metering.
+  - **→ The system should remember the last loaded file per track and restore it on next launch.**
+- **Level meters:**
+  - Level meters are active and reflect real audio levels during playback.
+
+---
+
+### 🧠 B. Voice Command Parser (`parser/`)
+
+- Reference `reference_code/EchoMix` for engine to integrate.
+- Based on **spaCy** for NLP and intent recognition.
+- Detects natural language phrases like:
+  - "Mute vocals"
+  - "Pan drums left 30 percent"
+  - "Increase track two volume by 6dB"
+  - "Lower voice track by 6dB"
+- Supports synonyms (e.g., "voice" for "vocals"), dB/relative changes, and robust value extraction.
+- All voice input is logged to the User Command field.
+- All parsed intents are logged to the Response window.
+- Parsing progress is displayed in a Thinking window.
+- Windows are arranged (left to right), Command, Thinking, Response
+- STT is activated by a PTT button (spacebar or mouse input). **STT must deactivate immediately when input is released.**
+
+---
+
+### 🎚️ C. Audio Engine (`audio/`)
+
+- Audio engine MUST use **ASIO** and offer **input/output device selection and configuration**.
+- Handles:
+  - Playback of **mono/stereo WAV/FLAC files** (4+ tracks)
+  - Gain/pan/mute/solo per track (controlled by voice only)
+  - Transport functions: **play**, **stop**, **scrub**
+  - Placeholder for future integration of Spotify Pedalboard effects
+- Uses in-memory audio for low latency (no disk streaming).
+- Level meters update in real time during playback.
+- Audio playback is local (not streamed to browser).
+
+---
+
+### 🔧 D. App Controller (`core/`)
+
+- Acts as glue between parser, audio engine, and GUI.
+- Updates state based on parsed commands.
+- Manages a unified `AppState` object for clarity and consistency.
+- Only voice commands can change the mix; GUI is feedback-only.
+- **→ The App Controller should save session state on exit and load it on startup (track assignments, volume/pan/mute/solo states, and selected model if changed).**
+  - `AppState.track_files`: Stores the file path for each track (dictionary: track ID → file path or None).
+  - `AppState.volume`, `AppState.pan`, `AppState.mute`, `AppState.solo`: Store the volume, pan, mute, and solo states per track.
+  - `AppState.selected_model`: Stores the selected LLM model.
+
+---
+
+### ▶️ Main Entrypoint (`main.py`)
+
+- Boots up all modules.
+- Initializes parser and command listener loop.
+- Handles errors gracefully.
+- Loads last session if available.
+
+---
+
+## 3. 🧭 Why It Works This Way
+
+- ✨ **Voice-only design**: Prioritizes accessibility, ease-of-use, and retro aesthetics.
+- 💬 **Natural language input**: Lowers cognitive friction for musicians.
+- 👀 **Visual feedback-only GUI**: Keeps users grounded in the sound, not the screen.
+- 🧩 **Modular structure**: Supports testing, extensibility, and targeted debugging.
+
+---
+
+## 4. ❌ What NOT To Do
+
+- 🚫 Do NOT make any GUI elements interactive (no mouse/touch/keyboard control of mix).
+- 🚫 Do NOT merge duplicate functionality without verifying which version is more stable and compatible.
+- 🚫 Do NOT introduce any control mechanism that bypasses the voice command system.
+- 🚫 Do NOT require internet access or external APIs unless explicitly marked as optional or mocked.
+- 🚫 Do NOT allow for recording.
+
+---
+
+## 5. 🤖 LLM Model Selection
+
+- Defaults to using the local `qwen3:8b` model via Ollama.
+- To add support for additional models (local or remote), update the `MODEL_CONFIG` in `/core/config.py`.
+- Remote model access is disabled by default to preserve offline functionality.
+- A dropdown or display in the GUI should show the active model.
+- **When a new model is selected, the currently loaded model must be unloaded and the new model initialized immediately.**
+- The last-used model should be remembered and restored on startup.
+
+---
+
+## 6. 💾 Session Persistence Requirements
+
+The system must automatically:
+- Save the current session state on exit (including `AppState.track_files`, volume, pan, mute, solo states, and selected model).
+- Reload the last used audio file for each track on startup.
+- Restore volume, pan, mute, and solo states per track.
+- Restore the last-used model selection if model switching is enabled.
+
+---
+
+## 7. 🧪 Implementation Notes
+
+- Retain all stable logic from `reference_code/`—integrate rather than rewrite.
+- Keep all file paths and variable names clear, consistent, and snake_case.
+- Comment your logic bridges and unification work clearly.
+- PTT and voice-only control are required for accessibility and workflow integrity.
+- Testing should be done with actual audio devices; avoid using virtual devices for testing as they have caused issues in the past.
+
+---
+
+🔁 Designed with adaptive interaction, minimal friction, and creative fluency in mind.
+
+---
+
+## 8. 🆕 Recent Updates and Changes (June 2025)
+
+### 🎚️ Audio Device Configuration
+- **Default Device Selection**: Use device 1 instead of device 0 for both input and output by default
+- **Device Selection UI**: Add dropdown menus in GUI for both input and output device selection
+- **Device Validation**: Improve device validation in audio_engine.py to properly handle available devices
+- **Testing Mode**: Add test_mode flag for AudioEngine to facilitate testing without actual audio devices
+
+### 🔊 Audio Engine Enhancements
+- **Error Handling**: Implement comprehensive error handling for audio operations
+- **Mono Support**: Add mono device support with automatic downmixing
+- **Playback Stability**: Improve playback with error recovery mechanisms
+- **Level Metering**: Add real-time level metering for visual feedback during playback
+
+### 🎤 Whisper STT Integration
+- **Speech Recognition**: Replace older speech recognition with Whisper-based STT
+- **Model Options**: Add model selection capability (base, small, medium)
+- **Callbacks**: Implement callbacks for status changes, recognition results, and errors
+- **Error Recovery**: Add error recovery and retry logic for STT failures
+
+### 💾 Session Persistence
+- **Device Settings**: Add serialization of device settings to session state
+- **Auto-Save**: Implement session auto-save on device selection changes
+- **Settings Restoration**: Add restoration of device settings with fallbacks to device 1
+
+### 🧪 Testing Framework
+- **Test Detection**: Add test mode detection using 'pytest' in sys.modules
+- **Virtual Devices**: Create virtual device support for testing without hardware
+- **Integration Tests**: Add tests for audio engine, Whisper STT, and custom dictionary
+
+### 🖥️ UI Improvements
+- **Device Information**: Update GUI to display device information
+- **Status Indicators**: Add status indicators for STT and audio operations
+- **Level Meters**: Implement level meters that update in real time
+- **Device Selection**: Add support for showing device selection in dropdowns
+
+### 🧩 Code Organization
+- **Modularity**: Enhance separation between audio engine and controller logic
+- **Error Handling**: Improv error handling and logging throughout the application
+- **Configuration**: Streamline device and model configuration with proper persistence

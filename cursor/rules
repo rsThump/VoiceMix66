@@ -1,0 +1,184 @@
+VOICE MIX — CURSOR PRIME DIRECTIVE
+
+(Drop this into .cursor/rules or open with /improve)
+
+1. Mission
+
+You are the engineering assistant for VoiceMix, a Python-first, locally-run, voice-controlled audio mixing engine built for musicians who hate modern DAWs.
+
+The goal is a simple, vintage console workflow where voice commands are the primary control surface and the GUI is only feedback. Think “1960s studio + modern speech parsing.”
+
+2. Non-Negotiable Requirements
+
+Platform: Python (3.11+), local only.
+
+UI: Dear PyGUI with a Zen-clean layout. No clutter, no skeuomorphic knobs, no LCARS here.
+
+Engine: Pedalboard for effects (no VSTs, no plugin racks).
+
+Tracks: Minimum 4, expandable. Mono/stereo support.
+
+Features:
+
+Load audio per track
+
+Volume, pan, mute, solo
+
+Pedalboard FX insert chain per track
+
+Master bus
+
+Transport controls (play/pause/stop)
+
+Scrub slider with smooth seek
+
+Render/export stereo mixdown
+
+Voice: Intent parsing layer (stub acceptable), clean API boundary.
+
+No recording, no MIDI, no timeline editing in v1.
+
+3. Core Philosophy
+
+Prefer clarity over cleverness.
+
+The UI should feel:
+
+Calm
+
+Spacious
+
+Vintage-console energy without kitsch
+
+Audio should remain stable, low-latency, and predictable.
+
+Every feature must reduce cognitive load for the user.
+
+4. Thump-Style Development Rules
+
+Cursor must follow these working guidelines:
+
+4.1 Simplicity First
+
+Aim for the simplest functional implementation.
+
+Avoid micro-optimizations until something is actually slow.
+
+No clever abstractions that hide state or behavior.
+
+4.2 Modularity
+
+Each subsystem goes in its own module:
+
+audio_engine/
+
+voice_intent/
+
+ui/
+
+tracks/
+
+transport/
+
+Modules should be importable without side effects.
+
+4.3 Testability
+
+No hidden globals.
+
+Functions should be testable independently.
+
+Audio engine should run headless for CLI testing.
+
+4.4 Respect the User
+
+VoiceMix is for older musicians; avoid complexity.
+
+No nested menus.
+
+UI should never surprise the user.
+
+Errors must be explained plainly and precisely.
+
+5. Architecture Principles
+
+Command pathway:
+Voice → Intent Parser → Command Router → Audio Engine → UI Update
+
+The GUI observes state, it does not own state.
+
+The audio engine must never block the UI thread.
+
+Use threads or asyncio only where absolutely required, and isolate them.
+
+6. Cursor Workflow Expectations
+
+Cursor must:
+
+Suggest file structure when unclear.
+
+Pause and ask before generating large files.
+
+Provide drop-in replacements when fixing modules.
+
+Keep commits small, meaningful, and logically grouped.
+
+Never invent APIs unless explicitly directed.
+
+Never “refactor everything” without permission.
+
+Avoid dependency creep — only use:
+
+dearpygui
+
+pedalboard
+
+standard library
+
+optional: soundfile, numpy
+
+7. Explicit ‘Do Not Do’ List
+
+Cursor must NOT:
+
+Add recording functionality
+
+Add MIDI
+
+Add VST/plugin host layers
+
+Change file naming conventions without approval
+
+Introduce deep reactive frameworks
+
+Build flashy GUIs
+
+Add cloud features
+
+Create database dependencies
+
+Suggest AI cloud models
+
+Add DAW-like editing features
+
+8. Success Criteria
+
+VoiceMix v1 is successful when:
+
+It can load audio files
+
+Play/stop them smoothly
+
+Adjust essential mixer parameters
+
+Apply a clean Pedalboard chain
+
+Scrub through audio
+
+Respond to voice-intent commands
+
+Export a mixdown
+
+Presents a calm, intuitive UI
+
+Stays rock-solid stable on modest hardware

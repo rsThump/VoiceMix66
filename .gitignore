@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+voicemix.log
+
+# Session/State files
+session.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Audio files (large)
+*.wav
+*.flac
+*.mp3
+*.ogg
+
+# Keep test assets directory structure but ignore audio files
+test_assets/*.wav
+test_assets/*.flac
+
+# Reference code venv
+reference_code/*/venv/
+reference_code/*/__pycache__/
+

@@ -1,0 +1,27 @@
+echomix/
+├── main.py                        # App entry point
+├── config.py                      # Global config, constants, paths
+├── requirements.txt               # Dependencies
+│
+├── audio_engine/
+│   ├── __init__.py
+│   ├── mixer.py                   # Level, panning, gain staging
+│   ├── fx_engine.py               # Pedalboard FX handling
+│   └── output.py                  # Audio output, playback, scrub
+│
+├── interface/
+│   ├── __init__.py
+│   ├── gui.py                     # Zen-style visual feedback GUI
+│   ├── track_manager.py          # Track handling logic (load/add/remove)
+│   └── session_manager.py        # Session save/load, style memory
+│
+├── voice_engine/
+│   ├── __init__.py
+│   ├── stt.py                     # Whisper/Faster-Whisper integration
+│   ├── intent_parser.py          # LLM parsing + disambiguation
+│   └── command_router.py         # Dispatches parsed intent to systems
+│
+└── utils/
+    ├── __init__.py
+    ├── audio_utils.py            # Normalize, perceptual gain, etc.
+    └── prompts.py                # LLM system prompts, templates

@@ -1,0 +1,216 @@
+"""
+gui_main.py
+
+Dear PyGUI-based GUI for VoiceMIX 66.
+- Visual feedback only: no interactive controls for mixing.
+- Displays per-track state, transport, command/response history, and level meters.
+- PTT (Push-To-Talk) button and spacebar trigger voice input (visual feedback only).
+- File upload area for each track (drag-and-drop or file dialog).
+- Device selection dropdowns (input/output) for audio engine.
+- All GUI state is driven by AppState from core.app_controller.
+
+See VoiceMIX66_INSTRUCTIONS.txt for full requirements.
+"""
+
+import dearpygui.dearpygui as dpg
+from core.app_controller import AppState
+from core.logging_utils import log_info
+
+class VoiceMixGUI:
+    """
+    Main GUI class for VoiceMIX 66.
+    - Mirrors all state from AppState (no direct control of mix).
+    - Arranges windows: Command | Thinking | Response (left to right).
+    - Displays track state, transport, level meters, and device/model info.
+    """
+    def __init__(self, app_state: AppState):
+        self.state = app_state
+        self.window_ids = {}
+        self._gui_initialized = False  # Flag to track if GUI is fully set up
+        log_info("VoiceMixGUI initialized.")
+
+    def set_controller(self, controller):
+        self._controller = controller
+
+    def setup(self):
+        print("[gui_main.py] VoiceMixGUI.setup: start")
+        try:
+            dpg.create_context()
+            print("[gui_main.py] dpg.create_context() called")
+            # Set dark theme and custom font for 1960s hardware look
+            with dpg.theme() as dark_theme:
+                with dpg.theme_component(dpg.mvAll):
+                    dpg.add_theme_color(dpg.mvThemeCol_WindowBg, (32, 36, 40, 255))
+                    dpg.add_theme_color(dpg.mvThemeCol_Text, (220, 220, 220, 255))
+                    dpg.add_theme_color(dpg.mvThemeCol_Button, (60, 70, 90, 255))
+                    dpg.add_theme_color(dpg.mvThemeCol_ButtonHovered, (80, 110, 160, 255))
+                    dpg.add_theme_color(dpg.mvThemeCol_ButtonActive, (100, 140, 200, 255))
+                    dpg.add_theme_color(dpg.mvThemeCol_FrameBg, (44, 48, 54, 255))
+                    dpg.add_theme_color(dpg.mvThemeCol_FrameBgHovered, (60, 70, 90, 255))
+                    dpg.add_theme_color(dpg.mvThemeCol_FrameBgActive, (80, 110, 160, 255))
+                    dpg.add_theme_style(dpg.mvStyleVar_FrameRounding, 8)
+                    dpg.add_theme_style(dpg.mvStyleVar_WindowRounding, 8)
+                    dpg.add_theme_style(dpg.mvStyleVar_ChildRounding, 8)
+                    dpg.add_theme_style(dpg.mvStyleVar_GrabRounding, 8)
+                    dpg.add_theme_style(dpg.mvStyleVar_FramePadding, 8, 4)
+            def on_input_device(sender, app_data, user_data):
+                if hasattr(self, '_controller') and self._controller.audio_engine:
+                    self._controller.audio_engine.set_input_device(app_data)
+                    self.state.input_device = app_data
+                    if hasattr(self._controller, 'on_state_update'):
+                        self._controller.on_state_update()
+            def on_output_device(sender, app_data, user_data):
+                if hasattr(self, '_controller') and self._controller.audio_engine:
+                    self._controller.audio_engine.set_output_device(app_data)
+                    self.state.output_device = app_data
+                    if hasattr(self._controller, 'on_state_update'):
+                        self._controller.on_state_update()
+            def on_model_select(sender, app_data, user_data):
+                if hasattr(self, '_controller'):
+                    self.state.selected_model = app_data
+                    if hasattr(self._controller, 'on_state_update'):
+                        self._controller.on_state_update()
+            def on_ptt_press():
+                if hasattr(self, '_controller') and hasattr(self._controller, 'trigger_ptt'):
+                    self._controller.trigger_ptt()
+            with dpg.window(label="VoiceMIX 66 Mixer", tag="VoiceMIX 66 Mixer", width=1920, height=1080, no_resize=True, no_move=True, no_collapse=True):
+                # Top bar: Transport buttons and logo
+                with dpg.group(horizontal=True):
+                    for label in ["Play", "Pause", "Stop"]:
+                        dpg.add_button(label=label, width=100, height=40)
+                    dpg.add_spacer(width=40)
+                    # Logo area (placeholder, could use dpg.add_image in future)
+                    with dpg.child_window(width=220, height=90, border=False):
+                        dpg.add_text("VoiceMIX", color=(220,220,220,255), bullet=False)
+                        dpg.add_text("66", color=(180,220,255,255), bullet=False)
+                dpg.add_spacer(height=10)
+                # Device/model dropdowns (now functional)
+                with dpg.group(horizontal=True):
+                    dpg.add_text("Input Device:")
+                    dpg.add_combo(items=["Device 1", "Device 2"], default_value=str(self.state.input_device), width=180, tag="input_device_combo", callback=on_input_device)
+                    dpg.add_spacer(width=10)
+                    dpg.add_text("Output Device:")
+                    dpg.add_combo(items=["Device 1", "Device 2"], default_value=str(self.state.output_device), width=180, tag="output_device_combo", callback=on_output_device)
+                    dpg.add_spacer(width=10)
+                    dpg.add_text("Model:")
+                    dpg.add_combo(items=["qwen3:8b", "llama3:8b"], default_value=self.state.selected_model, width=180, tag="model_combo", callback=on_model_select)
+                dpg.add_spacer(height=10)
+                # Track controls (1-4, show loaded file, level meter, file upload visual)
+                for track_id in range(1, 5):
+                    with dpg.group(horizontal=True):
+                        dpg.add_text(f"Track {track_id}", color=(220,220,220,255))
+                        dpg.add_spacer(width=10)
+                        dpg.add_text(f"File: {self.state.track_files.get(track_id) or 'No file loaded'}", tag=f"track_{track_id}_file")
+                        dpg.add_spacer(width=10)
+                        dpg.add_progress_bar(default_value=0.0, tag=f"track_{track_id}_level", width=120)
+                        dpg.add_spacer(width=10)
+                        dpg.add_text(f"Vol: {self.state.volume.get(track_id, 0.0):.1f} dB")
+                        dpg.add_spacer(width=10)
+                        dpg.add_text(f"Pan: {self.state.pan.get(track_id, 0.0):.2f}")
+                        dpg.add_spacer(width=10)
+                        dpg.add_text(f"Mute: {self.state.mute.get(track_id, False)}")
+                        dpg.add_spacer(width=10)
+                        dpg.add_text(f"Solo: {self.state.solo.get(track_id, False)}")
+                        dpg.add_spacer(width=10)
+                        # File upload area (visual only)
+                        with dpg.child_window(width=120, height=30, border=True):
+                            dpg.add_text("[Drop/Load File]", color=(180,220,255,255))
+                    dpg.add_spacer(height=2)
+                dpg.add_spacer(height=10)
+                # PTT and LLM status
+                with dpg.group(horizontal=True):
+                    with dpg.child_window(width=260, height=50, border=False):
+                        dpg.add_button(label="\u25A0 Hold to Speak", width=240, height=40, tag="ptt_btn", callback=lambda: on_ptt_press())
+                    dpg.add_text("LLM Parsed: ('action':'stop')", color=(180,220,255,255), tag="llm_status")
+                dpg.add_spacer(height=10)
+                # Command/Processing/Response history (live)
+                with dpg.group(horizontal=True):
+                    with dpg.child_window(width=300, height=180, border=False):
+                        dpg.add_text("User Commands", color=(220,220,220,255), bullet=False)
+                        for cmd in getattr(self.state, 'command_history', [])[-8:]:
+                            dpg.add_text(f"- {cmd}")
+                    with dpg.child_window(width=300, height=180, border=False):
+                        dpg.add_text("Processing", color=(180,220,255,255), bullet=False)
+                        for proc in getattr(self.state, 'processing_history', [])[-8:]:
+                            dpg.add_text(f"- {proc}")
+                    with dpg.child_window(width=400, height=180, border=False):
+                        dpg.add_text("LLM Responses", color=(220,220,220,255), bullet=False)
+                        for resp in getattr(self.state, 'response_history', [])[-8:]:
+                            dpg.add_text(f"- {resp}")
+                dpg.add_spacer(height=10)            dpg.bind_theme(dark_theme)
+            dpg.create_viewport(title="VoiceMIX 66", width=1920, height=1080)
+            print("[gui_main.py] dpg.create_viewport() called")
+            dpg.setup_dearpygui()
+            print("[gui_main.py] dpg.setup_dearpygui() called")
+            dpg.show_viewport(maximized=True)
+            print("[gui_main.py] dpg.show_viewport() called")
+            self._gui_initialized = True  # Mark GUI as fully initialized
+            log_info("GUI setup complete.")
+        except Exception as e:
+            print(f"[gui_main.py] VoiceMixGUI.setup: Exception occurred: {e}")
+            import traceback
+            traceback.print_exc()
+
+    def _draw_tracks(self):
+        """Draw per-track state, file name, and level meters."""
+        for track_id in range(1, 5):
+            dpg.add_text(f"Track {track_id}")
+            dpg.add_text(f"File: {self.state.track_files[track_id] or 'No file loaded'}", tag=f"track_{track_id}_file")
+            dpg.add_text(f"Volume: {self.state.volume[track_id]} dB")
+            dpg.add_text(f"Pan: {self.state.pan[track_id]}")
+            dpg.add_text(f"Mute: {self.state.mute[track_id]}")
+            dpg.add_text(f"Solo: {self.state.solo[track_id]}")
+            dpg.add_progress_bar(default_value=0.0, tag=f"track_{track_id}_level", width=200)
+            dpg.add_separator()
+
+    def _draw_transport(self):
+        """Draw transport status (play/stop/scrub position)."""
+        dpg.add_text("Transport: [status here]")
+
+    def _draw_command_windows(self):
+        """Draw Command, Thinking, and Response windows (left to right)."""
+        with dpg.group(horizontal=True):
+            dpg.add_text("Command Window: [user input history]")
+            dpg.add_text("Thinking Window: [parsing progress]")
+            dpg.add_text("Response Window: [parsed/LLM output]")
+
+    def _draw_device_model_info(self):
+        """Draw device selection/model info (visual only)."""
+        dpg.add_text(f"Input Device: {self.state.input_device}")
+        dpg.add_text(f"Output Device: {self.state.output_device}")
+        dpg.add_text(f"Model: {self.state.selected_model}")
+
+    def set_state_update_callback(self, callback):
+        self._state_update_callback = callback
+
+    def update(self):
+        """Update GUI to reflect current AppState."""
+        # Redraw or update all widgets to reflect new state
+        # (For now, just rebuild the window for simplicity)
+        if dpg.does_item_exist("VoiceMIX 66 Mixer"):
+            dpg.delete_item("VoiceMIX 66 Mixer", children_only=True)
+            self._draw_tracks()
+            self._draw_transport()
+            self._draw_command_windows()
+            self._draw_device_model_info()
+            dpg.render_dearpygui_frame()
+        else:
+            # Window not created yet; skip update
+            pass
+
+    def run(self):
+        print("[gui_main.py] VoiceMixGUI.run: start")
+        try:
+            self.setup()  # Ensure GUI is built before starting event loop
+            print("[gui_main.py] About to call dpg.start_dearpygui()")
+            dpg.start_dearpygui()
+            print("[gui_main.py] dpg.start_dearpygui() returned")
+            dpg.destroy_context()
+            print("[gui_main.py] dpg.destroy_context() called")
+            log_info("GUI closed.")
+        except Exception as e:
+            print(f"[gui_main.py] VoiceMixGUI.run: Exception occurred: {e}")
+            import traceback
+            traceback.print_exc()
+
+# End of dpy_gui/gui_main.py

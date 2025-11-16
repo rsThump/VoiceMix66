@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice-Controlled Mixer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>Voice-Controlled 4-Track Mixer</h1>
+
+    <div id="tracks">
+        </div>
+
+    <div id="transport">
+        <button id="play">Play</button>
+        <button id="pause">Pause</button>
+        <button id="stop">Stop</button>
+        <button id="loop">Loop</button>
+    </div>
+
+    <div id="scrub-bar">
+        <progress id="time-progress" value="0" max="100"></progress>
+        <span id="elapsed-time">00:00</span>
+    </div>
+
+    <div id="ptt">
+        <button id="ptt-button">Push to Talk</button>
+        <p>Hold Ctrl+Space to talk</p>
+    </div>
+
+      <div id="chat">
+        <div id="chat-log"></div>
+        <input type="text" id="chat-input" placeholder="Type your message...">
+        <button id="send-button">Send</button>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.8/socket.io.js" integrity="sha512-2tqO+Xj/b+v887/q4XA4Jj2d/zE8Y6hUf3xEW4vXq7j9RQDvJjHIm9c4y57bWStJ9h/n/fB65sT+qBvIcgNA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+    <script src="script.js"></script>
+</body>
+</html>

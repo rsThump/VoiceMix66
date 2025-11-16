@@ -1,0 +1,85 @@
+┌────────────────────────────┐
+│        USER INPUT          │
+│ ────────────────────────── │
+│ 🎙️ Voice (STT Engine)      │
+│ ⌨️ Optional CLI (for dev)   │
+└────────────┬───────────────┘
+             │
+             ▼
+┌────────────────────────────┐
+│     SPEECH TO TEXT (STT)   │
+│ ────────────────────────── │
+│ Whisper / Faster-Whisper   │
+└────────────┬───────────────┘
+             │
+             ▼
+┌────────────────────────────┐
+│     INTENT PARSER (LLM)    │
+│ ────────────────────────── │
+│ Local LLM via Ollama       │
+│ + Voice style classifier    │
+│ + Command disambiguator     │
+│ + Override interpreter      │
+│ + Context tracker ("Sun" ↔ echo type) │
+└────────────┬───────────────┘
+             │
+             ▼
+┌────────────────────────────┐
+│     COMMAND ROUTER         │
+│ ────────────────────────── │
+│ Maps parsed intent to:     │
+│ - Mixer Engine              │
+│ - FX Engine                 │
+│ - Track Manager             │
+│ - Session Config            │
+└────────────┬───────────────┘
+             │
+             ▼
+┌────────────────────────────┐              ┌────────────────────────────┐
+│       MIXER ENGINE         │────────────▶│     AUDIO OUTPUT ENGINE     │
+│ ────────────────────────── │              │ ────────────────────────── │
+│ - Handles per-track levels │              │ - Combines tracks + FX     │
+│ - Stereo panning logic     │              │ - Handles scrub/playback   │
+│ - Gain staging             │              │ - Applies perceptual loud. │
+└────────────┬───────────────┘              └────────────────────────────┘
+             │
+             ▼
+┌────────────────────────────┐
+│        FX ENGINE           │
+│ ────────────────────────── │
+│ - Track FX:                │
+│   Gain, Reverb, Comp, Sat. │
+│ - Master FX:               │
+│   Echo, Limiter, Gain      │
+│ - Pedalboard-powered       │
+└────────────┬───────────────┘
+             │
+             ▼
+┌────────────────────────────┐
+│       TRACK MANAGER        │
+│ ────────────────────────── │
+│ - Track loading (drag/drop)│
+│ - Track naming             │
+│ - Dynamic track count      │
+│ - Routing config           │
+└────────────┬───────────────┘
+             │
+             ▼
+┌────────────────────────────┐
+│     GUI (FEEDBACK ONLY)    │
+│ ────────────────────────── │
+│ - Track name display       │
+│ - FX chain name display    │
+│ - VU meters per track      │
+│ - Master FX indicators     │
+│ - Scrub slider (read-only) │
+└────────────┬───────────────┘
+             │
+             ▼
+┌────────────────────────────┐
+│     SESSION MANAGER        │
+│ ────────────────────────── │
+│ - Saves/loads sessions     │
+│ - Remembers studio “style” │
+│ - Stores undo/redo buffer  │
+└────────────────────────────┘
